@@ -1,0 +1,53 @@
+import express from "express";
+import cors from "cors";
+import helmet from "helmet";
+import morgan from "morgan";
+import cookieParser from "cookie-parser";
+import { env } from "./config/env.js";
+import { errorHandler, notFound } from "./middleware/error.js";
+import authRoutes from "./modules/auth/auth.routes.js";
+import betterAuthRoutes from "./modules/auth/betterauth.routes.js";
+import userRoutes from "./modules/users/user.routes.js";
+import categoryRoutes from "./modules/categories/category.routes.js";
+import listingRoutes from "./modules/listings/listing.routes.js";
+import orderRoutes from "./modules/orders/order.routes.js";
+import paymentRoutes from "./modules/payments/payment.routes.js";
+import reviewRoutes from "./modules/reviews/review.routes.js";
+import applicationRoutes from "./modules/applications/application.routes.js";
+import adminRoutes from "./modules/admin/admin.routes.js";
+import aiRoutes from "./modules/ai/ai.routes.js";
+
+export const createApp = () => {
+  const app = express();
+
+  app.use(helmet());
+  app.use(cors({ origin: env.clientUrl, credentials: true }));
+  app.use((req, res, next) => {
+    if (req.originalUrl === "/api/payments/webhook") return next();
+    express.json({ limit: "2mb" })(req, res, next);
+  });
+  app.use(express.urlencoded({ extended: true }));
+  app.use(cookieParser());
+  app.use(morgan("dev"));
+
+  app.get("/api/health", (_req, res) => {
+    res.json({ success: true, message: "Bechedaw API is running" });
+  });
+
+  app.use("/api/auth/better", betterAuthRoutes);
+  app.use("/api/auth", authRoutes);
+  app.use("/api/users", userRoutes);
+  app.use("/api/categories", categoryRoutes);
+  app.use("/api/listings", listingRoutes);
+  app.use("/api/orders", orderRoutes);
+  app.use("/api/payments", paymentRoutes);
+  app.use("/api/reviews", reviewRoutes);
+  app.use("/api/applications", applicationRoutes);
+  app.use("/api/admin", adminRoutes);
+  app.use("/api/ai", aiRoutes);
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+};
