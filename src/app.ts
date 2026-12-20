@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import type { RequestHandler } from "express";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
+import { connectDB } from "./config/db.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middleware/error.js";
 import authRoutes from "./modules/auth/auth.routes.js";
@@ -37,6 +38,17 @@ export const createApp = () => {
   app.use(cookieParser());
   app.use(morgan("dev"));
 
+  // On serverless platforms the app is imported as the handler, not started via
+  // server.ts. Ensure the database is connected before the first request.
+  app.use(async (_req, _res, next) => {
+    try {
+      await connectDB();
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
+
   app.get("/api/health", (_req, res) => {
     res.json({ success: true, message: "Bechedaw API is running" });
   });
@@ -58,3 +70,8 @@ export const createApp = () => {
 
   return app;
 };
+
+// Vercel's Express framework detection uses this file as the entry point and
+// requires a default export that is a callable Express app.
+const app = createApp();
+export default app;

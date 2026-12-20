@@ -1,8 +1,22 @@
 import mongoose from "mongoose";
 import { env } from "./env.js";
 
-export const connectDB = async (): Promise<void> => {
-  mongoose.set("strictQuery", true);
-  await mongoose.connect(env.mongoUri, { dbName: env.mongoDbName });
-  console.log(`MongoDB connected (db: ${env.mongoDbName})`);
+let connectionPromise: Promise<void> | null = null;
+
+// Reuse a single connection promise. This is important on serverless platforms,
+// where the module may be evaluated once and then handle many requests.
+export const connectDB = (): Promise<void> => {
+  if (!connectionPromise) {
+    mongoose.set("strictQuery", true);
+    connectionPromise = mongoose
+      .connect(env.mongoUri, { dbName: env.mongoDbName })
+      .then(() => {
+        console.log(`MongoDB connected (db: ${env.mongoDbName})`);
+      })
+      .catch((err) => {
+        connectionPromise = null;
+        throw err;
+      });
+  }
+  return connectionPromise;
 };
