@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
-import helmet from "helmet";
+import { createRequire } from "node:module";
+import type { RequestHandler } from "express";
 import morgan from "morgan";
 import cookieParser from "cookie-parser";
 import { env } from "./config/env.js";
@@ -16,6 +17,12 @@ import reviewRoutes from "./modules/reviews/review.routes.js";
 import applicationRoutes from "./modules/applications/application.routes.js";
 import adminRoutes from "./modules/admin/admin.routes.js";
 import aiRoutes from "./modules/ai/ai.routes.js";
+
+// Helmet publishes separate ESM/CJS entry points. Vercel's build resolves the
+// CommonJS side, where a default import is typed as a namespace instead of the
+// callable factory. Loading it explicitly through CommonJS avoids that mismatch.
+const require = createRequire(import.meta.url);
+const helmet = require("helmet") as () => RequestHandler;
 
 export const createApp = () => {
   const app = express();
