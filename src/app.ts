@@ -38,6 +38,15 @@ export const createApp = () => {
   app.use(cookieParser());
   app.use(morgan("dev"));
 
+  app.get("/", (_req, res) => {
+    res.json({
+      success: true,
+      name: "Bechedaw API",
+      message: "Bechedaw marketplace backend is running.",
+      health: "/api/health",
+    });
+  });
+
   // On serverless platforms the app is imported as the handler, not started via
   // server.ts. Ensure the database is connected before the first request.
   app.use(async (_req, _res, next) => {
